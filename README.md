@@ -1,7 +1,10 @@
 # zoom-registration
 
-Static registration page for עתיד פלוס Zoom scholarship lessons (שיעורי מלגאים בזום).
+Static pages for עתיד פלוס Zoom scholarship lessons (שיעורי מלגאים בזום).
 
-The page is hosted on GitHub Pages: [https://omer537.github.io/zoom-registration/](https://omer537.github.io/zoom-registration/)
+Hosted on GitHub Pages:
 
-This repository is the frontend only (`index.html`). Open lesson times are loaded from, and registration requests are sent to, a Google Apps Script web app. No student data is stored in this repository.
+- [Student registration](https://omer537.github.io/zoom-registration/) — `index.html`
+- [Tutor dashboard](https://omer537.github.io/zoom-registration/tutor.html) — `tutor.html` ("מי נרשם אליי")
+
+Open lesson times, registration requests, and the tutor roster are loaded from a Google Apps Script web app. No student data is stored in this repository.
