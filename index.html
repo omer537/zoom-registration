@@ -184,6 +184,21 @@
   }
   input[type="file"]::file-selector-button:hover { background: var(--navy); color: #fff; }
   .hint { font-size: 13px; color: var(--ink-3); margin-top: 6px; line-height: 1.5; }
+  .wish-guide {
+    background: var(--z-fill);
+    border-right: 4px solid var(--teal);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin: 0 0 8px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: #0C5448;
+    overflow-wrap: break-word;
+  }
+  .wish-guide .example { display: block; margin-top: 4px; color: var(--navy); }
+  .wish-guide .example b { font-weight: 700; }
+  .wish-nudge { font-size: 14px; color: var(--err); margin-top: 6px; line-height: 1.5; font-weight: 500; }
+  textarea.invalid { border-color: var(--err); }
   .req { color: var(--err); }
   .summary {
     background: #F3F1F8;
@@ -256,7 +271,11 @@
         <label for="center">מרכז למידה <span class="req">*</span></label>
         <select id="center" name="center" required></select>
         <label for="wish">מה רוצים ללמוד בשיעור? <span class="req">*</span></label>
-        <textarea id="wish" name="wish" placeholder="למשל: הכנה למבחן בטריגונומטריה, פרק 3 בספר"></textarea>
+        <div class="wish-guide" id="wishGuide">ספרו למלגאי במה בדיוק אתם מתקשים ומה תרצו לעשות בשיעור — לא מספיק לכתוב "הכנה לבגרות". ציינו מקצוע, כמה יחידות, נושא או סוג תרגילים, ואיך תרצו שהשיעור ייראה.
+          <span class="example"><b>דוגמה טובה:</b> "מתמטיקה 4 יחידות. אני רוצה ללמוד לפתור בעיות בעצמי, אבל לפעמים אני רוצה לשאול את המורה כמה שאלות."</span>
+        </div>
+        <textarea id="wish" name="wish" aria-describedby="wishGuide" placeholder="למשל: מתמטיקה 4 יחידות, אני מתקשה במשוואות ריבועיות ורוצה לתרגל אותן עם המלגאי"></textarea>
+        <div class="wish-nudge hidden" id="wishNudge" role="alert">כדאי לפרט קצת יותר: במה אתם מתקשים ומה תרצו לעשות בשיעור? "הכנה לבגרות" לבד לא מספיק כדי שהמלגאי יתכונן. אפשר גם להעלות קובץ במקום.</div>
         <label for="file">או להעלות חומר לימוד (תמונה או PDF)</label>
         <input id="file" name="file" type="file" accept="image/*,application/pdf">
         <div class="hint">חובה למלא לפחות אחד: לכתוב מה רוצים ללמוד או להעלות קובץ. אפשר גם את שניהם. עד <span id="maxMb">10</span>MB.</div>
@@ -299,6 +318,8 @@ function initForm(){
         FIELDS.forEach(function(k){ if (saved[k]) $(k).value = saved[k]; }); } catch(e) {}
   if (PRESET_CENTER && CENTERS.indexOf(PRESET_CENTER) >= 0 && !$('center').value) $('center').value = PRESET_CENTER;
   FIELDS.forEach(function(k){ $(k).addEventListener('input', saveDraft); $(k).addEventListener('change', saveDraft); });
+  $('wish').addEventListener('input', function(){ if (!wishNeedsDetail($('wish').value)) setWishNudge(false); });
+  $('file').addEventListener('change', function(){ if ($('file').files[0]) setWishNudge(false); });
 }
 function saveDraft(){
   var o = {}; FIELDS.forEach(function(k){ o[k] = $(k).value; });
@@ -379,6 +400,19 @@ function readFile(file){
     r.readAsDataURL(file);
   });
 }
+var MSG_WISH_DETAIL = 'כדאי לפרט קצת יותר: במה אתם מתקשים ומה תרצו לעשות בשיעור? "הכנה לבגרות" לבד לא מספיק כדי שהמלגאי יתכונן. אפשר גם להעלות קובץ במקום.';
+function wishNeedsDetail(text){
+  var t = String(text || '').replace(/[\s.,!?"'״׳:;\-–—()]+/g, ' ').trim();
+  if (!t) return false;
+  // Generic answers that don't say what the difficulty is.
+  if (/^(הכנה )?(ל)?בגרות$/.test(t) || /^(הכנה )?(ל)?מבחן( בגרות)?$/.test(t) || /^(הכנה )?(ל)?מבחנים$/.test(t)) return true;
+  return t.replace(/ /g, '').length < 15;
+}
+function setWishNudge(on){
+  $('wishNudge').classList.toggle('hidden', !on);
+  $('wish').classList.toggle('invalid', !!on);
+  if (on) $('wish').setAttribute('aria-invalid', 'true'); else $('wish').removeAttribute('aria-invalid');
+}
 function clientErrors(f){
   var e = [];
   if (!f.firstName.trim()) e.push('חסר שם פרטי');
@@ -389,6 +423,10 @@ function clientErrors(f){
   if (!f.center) e.push('צריך לבחור מרכז למידה');
   var file = $('file').files[0];
   if (!f.wish.trim() && !file) e.push('צריך לכתוב מה רוצים ללמוד או להעלות קובץ');
+  // Light nudge: a very short or generic wish is not enough, unless a file was uploaded.
+  var vague = !!f.wish.trim() && !file && wishNeedsDetail(f.wish);
+  setWishNudge(vague);
+  if (vague) e.push(MSG_WISH_DETAIL);
   if (file) {
     var okType = /^image\//.test(file.type) || file.type === 'application/pdf' || /\.(pdf|jpe?g|png|heic|heif|webp)$/i.test(file.name);
     if (!okType) e.push('אפשר להעלות רק תמונה או PDF');
@@ -440,7 +478,7 @@ function onResult(res){
     var i = res.info;
     $('doneText').innerHTML = '<p>מלגאי: <b>'+esc(i.tutor)+'</b><br>מועד: יום '+esc(i.day)+', '+esc(i.dateLabel)+', <span dir="ltr">'+esc(i.start)+'–'+esc(i.end)+'</span> (שעון ישראל)</p>' +
       (res.mailSent ? '<p>שלחנו אישור עם הפרטים האלה למייל שלך.</p>' : '<p>הבקשה נשמרה, אבל לא הצלחנו לשלוח אישור למייל. הצוות יטפל בזה.</p>');
-    $('file').value = ''; $('wish').value = ''; saveDraft();
+    $('file').value = ''; $('wish').value = ''; setWishNudge(false); saveDraft();
     show('doneView');
   } else if (res.code === 'duplicate') {
     formErr([res.message || MSG_DUP]);
